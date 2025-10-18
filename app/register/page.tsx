@@ -3,14 +3,13 @@
 import { Meteors } from "@/components/ui/meteors";
 import { Navbar } from "@/components/Navbar";
 import { Input } from "@/components/ui/input";
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 import { Playfair_Display } from "next/font/google";
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
-
-import { signup } from "../login/actions";
-
 import toast from "react-hot-toast";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/utils/supabase/client";
 
 const playfair = Playfair_Display({
     subsets: ["latin"],
@@ -19,6 +18,8 @@ const playfair = Playfair_Display({
 });
 
 export default function Register() {
+    const router = useRouter();
+    const supabase = createClient();
     const [step, setStep] = useState<'credentials' | 'confirm'>('credentials');
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
@@ -35,39 +36,90 @@ export default function Register() {
     const handleCredentialsSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        const validationPromise = new Promise<void>((resolve, reject) => {
-            if (!validateEmail(email)) {
-                reject(new Error('Please enter a valid email address.'));
-                return;
-            }
-            if (!password.trim()) {
-                reject(new Error('Password is required.'));
-                return;
-            }
-            if (password.length < 6) {
-                reject(new Error('Password must be at least 6 characters.'));
-                return;
-            }
-            resolve();
-        });
+        if (!name.trim()) {
+            toast.error('Name is required.');
+            setError('Name is required.');
+            return;
+        }
 
-        toast.promise(validationPromise, {
-            loading: 'Validating...',
-            success: 'Looks good! Please confirm your password.',
-            error: (err) => err.message || 'Validation failed.',
-        });
+        if (!validateEmail(email)) {
+            toast.error('Please enter a valid email address.');
+            setError('Please enter a valid email address.');
+            return;
+        }
 
-        validationPromise
-            .then(() => {
-                setError(null);
-                setStep('confirm');
-            })
-            .catch((err) => {
-                setError(err.message);
-            });
+        if (!password.trim()) {
+            toast.error('Password is required.');
+            setError('Password is required.');
+            return;
+        }
+
+        if (password.length < 6) {
+            toast.error('Password must be at least 6 characters.');
+            setError('Password must be at least 6 characters.');
+            return;
+        }
+
+        toast.success('Looks good! Please confirm your password.');
+        setError(null);
+        setStep('confirm');
     };
 
-    // no confirm handler; validation occurs inline before server action
+    const handleConfirmSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (!confirmPassword.trim()) {
+            toast.error("Please re-enter your password.");
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            toast.error("Passwords do not match.");
+            return;
+        }
+
+        setIsLoading(true);
+
+        try {
+            const { data, error } = await supabase.auth.signUp({
+                email: email.trim(),
+                password: password,
+                options: {
+                    data: {
+                        full_name: name.trim(),
+                    }
+                }
+            });
+
+            if (error) {
+                console.error('Signup error:', error);
+                toast.error(error.message || 'Failed to create account');
+                setIsLoading(false);
+                return;
+            }
+
+            if (data.user) {
+                toast.success("Account created successfully!");
+                
+                // Check if email confirmation is required
+                if (data.session) {
+                    // User is automatically logged in
+                    router.push('/dashboard');
+                    router.refresh();
+                } else {
+                    // Email confirmation required
+                    toast.success("Please check your email to confirm your account");
+                    setTimeout(() => {
+                        router.push('/login');
+                    }, 2000);
+                }
+            }
+        } catch (err: any) {
+            console.error('Unexpected error:', err);
+            toast.error(err.message || "Signup failed");
+            setIsLoading(false);
+        }
+    };
 
     const resetForm = () => {
         setStep('credentials');
@@ -113,7 +165,7 @@ export default function Register() {
                                             className="text-sm font-mono rounded-full mt-4 p-6"
                                             autoFocus
                                         />
-                                        <label htmlFor="email" className="text-sm font-medium font-mono ml-6">
+                                        <label htmlFor="email" className="text-sm font-medium font-mono ml-6 block mt-4">
                                             Email
                                         </label>
                                         <Input
@@ -127,7 +179,7 @@ export default function Register() {
                                             }}
                                             className="text-sm font-mono rounded-full mt-4 p-6"
                                         />
-                                        <label htmlFor="password" className="text-sm font-medium font-mono ml-6 mt-4">
+                                        <label htmlFor="password" className="text-sm font-medium font-mono ml-6 mt-4 block">
                                             Password
                                         </label>
                                         <Input
@@ -145,7 +197,7 @@ export default function Register() {
                                     <InteractiveHoverButton
                                         type="submit"
                                         className="h-12 text-sm font-mono rounded-full"
-                                        disabled={!email.trim() || !password.trim()}
+                                        disabled={!email.trim() || !password.trim() || !name.trim()}
                                     >
                                         Continue
                                     </InteractiveHoverButton>
@@ -159,7 +211,8 @@ export default function Register() {
                                 </p>
                             </div>
                         ) : (
-                            <form className="space-y-6 animate-in fade-in-0 duration-500">
+                            <div className="text-left">
+                            <form onSubmit={handleConfirmSubmit} className="space-y-6 animate-in fade-in-0 duration-500">
                                 <div className="space-y-2">
                                     <label htmlFor="name-display" className="text-sm font-medium text-muted-foreground font-mono ml-6">
                                         Name
@@ -169,13 +222,13 @@ export default function Register() {
                                         Email
                                     </label>
                                     <div className="text-sm font-medium font-mono pt-4 pl-6">{email}</div>
-                                    <Link
-                                        href="/register"
+                                    <button
+                                        type="button"
                                         onClick={resetForm}
                                         className="text-sm text-muted-foreground underline underline-offset-4 transition-all duration-200 font-mono ml-6"
                                     >
                                         change details
-                                    </Link>
+                                    </button>
                                 </div>
                                 <div className="space-y-2">
                                     <label htmlFor="confirm-password" className="text-sm font-medium font-mono ml-6">
@@ -191,54 +244,25 @@ export default function Register() {
                                         autoFocus
                                     />
                                 </div>
-                                <input type="hidden" name="name" value={name} />
-                                <input type="hidden" name="email" value={email} />
-                                <input type="hidden" name="password" value={password} />
                                 <InteractiveHoverButton
                                     type="submit"
-                                    className="h-12 text-sm font-mono"
+                                    className="h-12 text-sm font-mono rounded-full"
                                     disabled={!confirmPassword.trim() || isLoading}
-                                    onClick={async (e: MouseEvent<HTMLButtonElement>) => {
-                                        e.preventDefault();
-                                    
-                                        if (!confirmPassword.trim()) {
-                                          toast.error("Please re-enter your password.");
-                                          return;
-                                        }
-                                        if (password !== confirmPassword) {
-                                          toast.error("Passwords do not match.");
-                                          return;
-                                        }
-                                    
-                                        try {
-                                          setIsLoading(true);
-                                          const formData = new FormData();
-                                          formData.append("name", name);
-                                          formData.append("email", email);
-                                          formData.append("password", password);
-                                    
-                                          await signup(formData); // ✅ direct call
-                                    
-                                          toast.success("Account created successfully!");
-                                          setStep("confirm");
-                                        } catch (err: any) {
-                                          toast.error(err.message || "Signup failed");
-                                          setError(err.message);
-                                        } finally {
-                                          setIsLoading(false);
-                                        }
-                                      }}
                                 >
                                     {isLoading ? 'Creating account...' : 'Create account'}
                                 </InteractiveHoverButton>
                             </form>
+                            <p className="text-sm font-mono text-muted-foreground mt-4 text-center">
+                                    Already have an account?{' '}
+                                    <Link href="/login" className="text-primary underline underline-offset-4 transition-all duration-200 font-mono">
+                                        Sign in
+                                    </Link>
+                                </p>
+                            </div>
                         )}
                     </div>
                 </div>
             </div>
-            {/* <div className="items-center justify-center flex w-[100vw]">
-                <Footer />
-            </div> */}
         </div>
     );
 }

@@ -6,11 +6,10 @@ import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { Playfair_Display } from "next/font/google";
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
-
-import { login } from "./actions";
-
 import toast from "react-hot-toast";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/utils/supabase/client";
 
 const playfair = Playfair_Display({
     subsets: ["latin"],
@@ -19,6 +18,8 @@ const playfair = Playfair_Display({
 });
 
 export default function Login() {
+    const router = useRouter();
+    const supabase = createClient();
     const [step, setStep] = useState<'email' | 'password'>('email');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -33,60 +34,50 @@ export default function Login() {
     const handleEmailSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        const validationPromise = new Promise<void>((resolve, reject) => {
-            if (validateEmail(email)) {
-                resolve();
-            } else {
-                reject(new Error('Please enter a valid email address.'));
-            }
-        });
+        if (!validateEmail(email)) {
+            toast.error('Please enter a valid email address.');
+            setError('Please enter a valid email address.');
+            return;
+        }
 
-        toast.promise(validationPromise, {
-            loading: 'Validating email...',
-            success: 'Email looks good!',
-            error: (err) => err.message || 'Email validation failed.',
-        });
-
-        validationPromise
-            .then(() => {
-                setError(null);
-                setStep('password');
-            })
-            .catch((err) => {
-                setError(err.message);
-            });
+        toast.success('Email looks good!');
+        setError(null);
+        setStep('password');
     };
 
-    const handlePasswordSubmit = (e: React.FormEvent) => {
+    const handlePasswordSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const authPromise = new Promise<void>((resolve, reject) => {
-            if (!password.trim()) {
-                reject(new Error('Password is required.'));
+
+        if (!password.trim()) {
+            toast.error('Password is required.');
+            return;
+        }
+
+        setIsLoading(true);
+
+        try {
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email: email.trim(),
+                password: password,
+            });
+
+            if (error) {
+                console.error('Login error:', error);
+                toast.error(error.message || 'Invalid email or password');
+                setIsLoading(false);
                 return;
             }
 
-            setIsLoading(true);
-
-            // Simulate login process
-            login(new FormData(e.currentTarget as HTMLFormElement));
-        });
-
-        toast.promise(authPromise, {
-            loading: 'Signing you in...',
-            success: 'Signed in successfully!',
-            error: (err) => err.message || 'Unable to sign in.',
-        });
-
-        authPromise
-            .then(() => {
-                // Handle login logic here
-            })
-            .catch(() => {
-                // Error toast already displayed via toast.promise
-            })
-            .finally(() => {
-                setIsLoading(false);
-            });
+            if (data.user) {
+                toast.success('Signed in successfully!');
+                router.push('/dashboard');
+                router.refresh();
+            }
+        } catch (err: any) {
+            console.error('Unexpected error:', err);
+            toast.error('An unexpected error occurred');
+            setIsLoading(false);
+        }
     };
 
     const resetForm = () => {
@@ -155,6 +146,7 @@ export default function Login() {
                             </p>
                             </div>
                         ) : (
+                            <div className="text-left">
                             <form onSubmit={handlePasswordSubmit} className="space-y-6 animate-in fade-in-0 duration-500">
                                 <div className="space-y-2">
                                     <label htmlFor="email-display" className="text-sm font-medium text-muted-foreground font-mono ml-6">
@@ -163,13 +155,13 @@ export default function Login() {
                                     <div className="text-sm font-medium font-mono pt-4 pl-6">
                                         {email}
                                     </div>
-                                    <Link
-                                        href="/login"
+                                    <button
+                                        type="button"
                                         onClick={resetForm}
                                         className="text-sm text-muted-foreground underline underline-offset-4 transition-all duration-200 font-mono ml-6"
                                     >
                                         change email
-                                    </Link>
+                                    </button>
                                 </div>
                                 <div className="space-y-2">
                                     <label htmlFor="password" className="text-sm font-medium font-mono ml-6">
@@ -187,20 +179,20 @@ export default function Login() {
                                 </div>
                                 <InteractiveHoverButton
                                     type="submit"
-                                    className="h-12 text-sm font-mono"
+                                    className="h-12 text-sm font-mono rounded-full"
                                     disabled={!password.trim() || isLoading}
-                                    formAction={login}
                                 >
                                     {isLoading ? 'Signing in...' : 'Sign in'}
                                 </InteractiveHoverButton>
                             </form>
+ <p className="text-sm font-mono text-muted-foreground mt-4 text-center">
+                                Not signed up? <Link href="/register" className="text-primary underline underline-offset-4 transition-all duration-200 font-mono">click here</Link>
+                            </p>
+                            </div>                            
                         )}
                     </div>
                 </div>
             </div>
-            {/* <div className="items-center justify-center flex w-[100vw]">
-                <Footer />
-            </div> */}
         </div>
     );
 }

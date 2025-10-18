@@ -7,42 +7,42 @@ import { Navbar } from '@/components/Navbar'
 import { Input } from '@/components/ui/input'
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 import { Playfair_Display } from 'next/font/google'
+import { signout } from '@/app/login/actions'
+import toast from 'react-hot-toast'
 
 const playfair = Playfair_Display({
     subsets: ['latin'],
     weight: '900',
     variable: '--font-playfair',
 })
-// ...
 
 export default function AccountForm({ user }: { user: User | null }) {
     const supabase = createClient()
     const [loading, setLoading] = useState(true)
     const [fullname, setFullname] = useState<string | null>(null)
     const [username, setUsername] = useState<string | null>(null)
-    const [password, setPassword] = useState<string | null>(null)
 
     const getProfile = useCallback(async () => {
         try {
             setLoading(true)
 
-            const { data, error, status } = await supabase
+            const { data, error } = await supabase
                 .from('profiles')
-                .select(`full_name, username, password, created_at`)
+                .select('full_name, username, role')
+                .eq('id', user?.id)
                 .single()
 
-            if (error && status !== 406) {
-                console.log(error)
+            if (error) {
                 throw error
             }
 
             if (data) {
                 setFullname(data.full_name)
                 setUsername(data.username)
-                setPassword(data.password)
             }
         } catch (error) {
-            alert('Error loading user data!')
+            console.error('Error loading user data:', error)
+            toast.error('Error loading profile')
         } finally {
             setLoading(false)
         }
@@ -50,29 +50,26 @@ export default function AccountForm({ user }: { user: User | null }) {
 
     useEffect(() => {
         getProfile()
-    }, [user, getProfile])
+    }, [getProfile])
 
-    async function updateProfile({
-        username,
-        password,
-    }: {
-        username: string | null
-        fullname: string | null
-        password: string | null
-    }) {
+    async function updateProfile() {
         try {
             setLoading(true)
 
-            const { error } = await supabase.from('profiles').upsert({
-                full_name: fullname,
-                username,
-                password,
-                updated_at: new Date().toISOString(),
-            })
+            const { error } = await supabase
+                .from('profiles')
+                .update({
+                    full_name: fullname,
+                    username,
+                    updated_at: new Date().toISOString(),
+                })
+                .eq('id', user?.id)
+
             if (error) throw error
-            alert('Profile updated!')
+            toast.success('Profile updated!')
         } catch (error) {
-            alert('Error updating the data!')
+            console.error('Error updating profile:', error)
+            toast.error('Error updating profile')
         } finally {
             setLoading(false)
         }
@@ -134,28 +131,18 @@ export default function AccountForm({ user }: { user: User | null }) {
                                         className="text-sm font-mono rounded-full mt-4 p-6"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <label htmlFor="password" className="text-sm font-medium font-mono ml-6">Password</label>
-                                    <Input
-                                        id="password"
-                                        type="password"
-                                        value={password || ''}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        className="text-sm font-mono rounded-full mt-4 p-6"
-                                    />
-                                </div>
                             </section>
 
                             <section className="flex items-center gap-4">
                                 <InteractiveHoverButton
                                     className="h-12 text-sm font-mono rounded-full"
-                                    onClick={() => updateProfile({ fullname, username, password })}
+                                    onClick={updateProfile}
                                     disabled={loading}
                                 >
                                     {loading ? 'Loading ...' : 'Update'}
                                 </InteractiveHoverButton>
-                                <form action="/auth/signout" method="post">
-                                    <InteractiveHoverButton type="submit" className="h-12 text-sm font-mono rounded-full" >
+                                <form action={signout}>
+                                    <InteractiveHoverButton type="submit" className="h-12 text-sm font-mono rounded-full">
                                         Sign out
                                     </InteractiveHoverButton>
                                 </form>

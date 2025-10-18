@@ -1,32 +1,29 @@
-import { auth0 } from "@/lib/auth0";
+import { redirect } from 'next/navigation'
+import { createClient } from '@/utils/supabase/server'
+import DashboardClient from './dashboard-client'
 
-export default async function Home() {
-  // Fetch the user session
-  const session = await auth0.getSession();
+export default async function DashboardPage() {
+  const supabase = await createClient()
 
-  // If no session, show sign-up and login buttons
-  if (!session) {
-    return (
-      <main>
-        <a href="/auth/login?screen_hint=signup">
-          <button>Sign up</button>
-        </a>
-        <a href="/auth/login">
-          <button>Log in</button>
-        </a>
-      </main>
-    );
+  const { data: { user }, error: userError } = await supabase.auth.getUser()
+
+  if (userError || !user) {
+    redirect('/login')
   }
 
-  // If session exists, show a welcome message and logout button
-  return (
-    <main>
-      <h1>Welcome, {session.user.name}!</h1>
-      <p>
-        <a href="/auth/logout">
-          <button>Log out</button>
-        </a>
-      </p>
-    </main>
-  );
+  // Fetch user profile
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single()
+
+  // Fetch user pages
+  const { data: pages } = await supabase
+    .from('pages')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('updated_at', { ascending: false })
+
+  return <DashboardClient user={user} profile={profile} initialPages={pages || []} />
 }
