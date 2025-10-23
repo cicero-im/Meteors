@@ -8,11 +8,11 @@ import {
     return (
       <Terminal>
         <TypingAnimation>
-          &gt; git clone git@github.com:sarbosarcar/meteors.git
+          &gt; git clone git@github.com:sarbosarcar/Meteors.git
         </TypingAnimation>
   
         <AnimatedSpan className="text-green-500">
-          Cloning into 'meteors'...
+          Cloning into 'Meteors'...
         </AnimatedSpan>
   
         <AnimatedSpan className="text-muted-foreground">
@@ -40,7 +40,7 @@ import {
         </AnimatedSpan>
   
         <TypingAnimation className="text-muted-foreground">
-          &gt; cd meteors
+          &gt; cd Meteors
         </TypingAnimation>
   
         <TypingAnimation className="text-muted-foreground">

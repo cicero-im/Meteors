@@ -63,13 +63,41 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
     setIsCreating(true)
 
     try {
+      // First, verify user session
+      const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser()
+      
+      if (userError || !currentUser) {
+        toast.error('Session expired. Please log in again.')
+        router.push('/login')
+        return
+      }
+
+      // Check if profile exists
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, role')
+        .eq('id', currentUser.id)
+        .single()
+
+      if (profileError) {
+        console.error('Profile error:', profileError)
+        toast.error('Profile not found. Please try logging out and back in.')
+        return
+      }
+
+      // Check page limit for non-admins
+      if (profileData.role !== 'admin' && pages.length >= 1) {
+        toast.error('You can only create one page. Delete your existing page first.')
+        return
+      }
+
       const slug = `${newPageTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`
       
       const { data, error } = await supabase
         .from('pages')
         .insert({
-          user_id: user.id,
-          title: newPageTitle,
+          user_id: currentUser.id,
+          title: newPageTitle.trim(),
           slug,
           content: { blocks: [] }
         })
@@ -77,10 +105,16 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
         .single()
 
       if (error) {
-        if (error.message.includes('only create one page')) {
+        console.error('Insert error:', error)
+        
+        if (error.code === '23503') {
+          toast.error('Profile setup incomplete. Please refresh and try again.')
+        } else if (error.message.includes('only create one page')) {
           toast.error('You can only create one page. Delete your existing page first.')
+        } else if (error.code === '42501') {
+          toast.error('Permission denied. Please check your account status.')
         } else {
-          throw error
+          toast.error(`Error: ${error.message}`)
         }
         return
       }
@@ -90,9 +124,10 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
       setNewPageTitle('')
       setShowCreateModal(false)
       router.push(`/editor/${data.id}`)
-    } catch (error) {
+      router.refresh()
+    } catch (error: any) {
       console.error('Error creating page:', error)
-      toast.error('Failed to create page')
+      toast.error(error?.message || 'Failed to create page')
     } finally {
       setIsCreating(false)
     }

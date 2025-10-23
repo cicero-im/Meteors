@@ -1,9 +1,9 @@
 "use client";
 
-import { CalendarIcon, HomeIcon, MailIcon, PencilIcon, SunMoonIcon } from "lucide-react";
+import { CalendarIcon, HomeIcon, MailIcon, PencilIcon, SunMoonIcon, SettingsIcon } from "lucide-react";
 import { ModeToggle } from "./Theme";
 import Link from "next/link";
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { Dock, DockIcon } from "@/components/ui/dock";
+import { createClient } from "@/utils/supabase/client";
 
 export type IconProps = React.HTMLAttributes<SVGElement>;
 
@@ -66,7 +67,6 @@ const Icons = {
 const DATA = {
   navbar: [
     { href: "/", icon: HomeIcon, label: "Home" },
-    { href: "/editor", icon: PencilIcon, label: "Editor" },
     { href: "#", icon: ModeToggle, label: "Toggle theme"},
   ],
   contact: {
@@ -81,11 +81,34 @@ const DATA = {
 };
 
 export function Navbar() {
+  const [isAuthed, setIsAuthed] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setIsAuthed(!!user);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthed(!!session?.user);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const items = [
+    ...DATA.navbar,
+    ...(isAuthed ? [{ href: "/dashboard", icon: PencilIcon, label: "Dashboard" } as const] : []),
+    ...(isAuthed ? [{ href: "/account", icon: SettingsIcon, label: "Settings" } as const] : []),
+  ];
+
   return (
     <div className="flex flex-col items-center justify-center">
       <TooltipProvider>
         <Dock direction="middle">
-          {DATA.navbar.map((item) => (
+          {items.map((item) => (
             <DockIcon key={item.label}>
               <Tooltip>
                 <TooltipTrigger asChild>

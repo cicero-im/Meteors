@@ -1,0 +1,241 @@
+/* Novel Editor Custom Styles */
+
+.novel-editor {
+  @apply text-foreground;
+}
+
+/* Make sure Novel respects our dark mode */
+.novel-editor .ProseMirror {
+  @apply bg-transparent text-foreground p-12 px-8 sm:px-12;
+  min-height: 500px;
+  outline: none;
+}
+
+/* Also apply to unwrapped ProseMirror */
+.ProseMirror {
+  @apply p-12 px-8 sm:px-12;
+}
+
+/* Placeholder styling */
+.novel-editor .ProseMirror p.is-editor-empty:first-child::before {
+  @apply text-muted-foreground;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Headings */
+.novel-editor h1 {
+  @apply text-4xl font-bold mt-8 mb-4;
+}
+
+.novel-editor h2 {
+  @apply text-3xl font-bold mt-6 mb-3;
+}
+
+.novel-editor h3 {
+  @apply text-2xl font-semibold mt-5 mb-2;
+}
+
+.novel-editor h4 {
+  @apply text-xl font-semibold mt-4 mb-2;
+}
+
+.novel-editor h5 {
+  @apply text-lg font-semibold mt-3 mb-1;
+}
+
+.novel-editor h6 {
+  @apply text-base font-semibold mt-2 mb-1;
+}
+
+/* Code blocks */
+.novel-editor pre {
+  @apply bg-muted text-foreground rounded-lg p-4 my-4 overflow-x-auto;
+  font-family: var(--font-mono);
+}
+
+.novel-editor pre code {
+  @apply bg-transparent p-0;
+}
+
+/* Inline code */
+.novel-editor code {
+  @apply bg-muted text-foreground px-2 py-1 rounded text-sm;
+  font-family: var(--font-mono);
+}
+
+/* Blockquotes */
+.novel-editor blockquote {
+  @apply border-l-4 border-primary pl-4 italic text-muted-foreground my-4;
+}
+
+/* Lists */
+.novel-editor ul,
+.novel-editor ol {
+  @apply pl-6 my-4;
+}
+
+.novel-editor ul li {
+  @apply list-disc;
+}
+
+.novel-editor ol li {
+  @apply list-decimal;
+}
+
+/* Task lists */
+.novel-editor ul[data-type="taskList"] {
+  @apply list-none pl-0;
+}
+
+.novel-editor ul[data-type="taskList"] li {
+  @apply flex items-start gap-2;
+}
+
+.novel-editor ul[data-type="taskList"] li > label {
+  @apply flex items-center mt-1;
+}
+
+.novel-editor ul[data-type="taskList"] input[type="checkbox"] {
+  @apply w-4 h-4 rounded border-2 border-border cursor-pointer;
+  appearance: none;
+  background-color: hsl(var(--background));
+}
+
+.novel-editor ul[data-type="taskList"] input[type="checkbox"]:checked {
+  @apply bg-primary border-primary;
+  background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+}
+
+/* Links */
+.novel-editor a {
+  @apply text-primary underline underline-offset-2 cursor-pointer hover:no-underline;
+}
+
+/* Images */
+.novel-editor img {
+  @apply max-w-full h-auto rounded-lg my-4;
+}
+
+.novel-editor img.ProseMirror-selectednode {
+  @apply outline outline-2 outline-primary outline-offset-2;
+}
+
+/* Tables */
+.novel-editor table {
+  @apply border-collapse w-full my-4 border border-border rounded-lg overflow-hidden;
+}
+
+.novel-editor table td,
+.novel-editor table th {
+  @apply border border-border p-2;
+}
+
+.novel-editor table th {
+  @apply bg-muted font-semibold;
+}
+
+/* Horizontal rule */
+.novel-editor hr {
+  @apply border-t-2 border-border my-8;
+}
+
+/* Highlight/Mark */
+.novel-editor mark {
+  @apply bg-yellow-200 dark:bg-yellow-900/50 px-1 rounded;
+}
+
+/* Slash command menu */
+.novel-slash-command {
+  @apply bg-card border border-border rounded-lg shadow-lg overflow-hidden;
+}
+
+.novel-slash-command .slash-command-item {
+  @apply px-4 py-2 hover:bg-accent cursor-pointer transition-colors;
+}
+
+.novel-slash-command .slash-command-item.is-selected {
+  @apply bg-accent;
+}
+
+/* Bubble menu (appears on text selection) */
+.novel-bubble-menu {
+  @apply bg-card border border-border rounded-lg shadow-lg p-1 flex items-center gap-1;
+}
+
+.novel-bubble-menu button {
+  @apply p-2 rounded hover:bg-accent transition-colors;
+}
+
+.novel-bubble-menu button.is-active {
+  @apply bg-accent;
+}
+
+/* AI command menu (++ trigger) */
+.novel-ai-menu {
+  @apply bg-card border border-border rounded-lg shadow-lg p-2;
+}
+
+.novel-ai-menu-item {
+  @apply px-3 py-2 rounded hover:bg-accent cursor-pointer transition-colors flex items-center gap-2;
+}
+
+.novel-ai-menu-item.is-selected {
+  @apply bg-accent;
+}
+
+/* Drag handle */
+.novel-drag-handle {
+  @apply opacity-0 hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing;
+}
+
+/* Selection */
+.ProseMirror-selectednode {
+  @apply outline outline-2 outline-primary outline-offset-2;
+}
+
+/* Focus */
+.novel-editor .ProseMirror-focused {
+  outline: none;
+}
+
+/* Empty node placeholder for blocks */
+.novel-editor .ProseMirror p.is-empty::before {
+  @apply text-muted-foreground;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Column blocks */
+.novel-editor .column-block {
+  @apply flex gap-4 my-4;
+}
+
+.novel-editor .column {
+  @apply flex-1;
+}
+
+/* Callout blocks */
+.novel-editor .callout {
+  @apply border-l-4 pl-4 py-2 my-4 rounded-r;
+}
+
+.novel-editor .callout.info {
+  @apply border-blue-500 bg-blue-500/10;
+}
+
+.novel-editor .callout.warning {
+  @apply border-yellow-500 bg-yellow-500/10;
+}
+
+.novel-editor .callout.error {
+  @apply border-red-500 bg-red-500/10;
+}
+
+.novel-editor .callout.success {
+  @apply border-green-500 bg-green-500/10;
+}
