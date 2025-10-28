@@ -1,4 +1,6 @@
 @import "tailwindcss";
+
+@plugin "tailwind-scrollbar-hide";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -239,7 +241,6 @@
     @apply bg-background text-foreground;
   }
 }
-
 
 pre {
   background: #0d0d0d;

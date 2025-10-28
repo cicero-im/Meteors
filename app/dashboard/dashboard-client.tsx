@@ -13,6 +13,17 @@ import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { createClient } from '@/utils/supabase/client'
 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+
+
 const playfair = Playfair_Display({
   subsets: ['latin'],
   weight: '900',
@@ -48,6 +59,9 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [newPageTitle, setNewPageTitle] = useState('')
   const [isCreating, setIsCreating] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+const [pageToDelete, setPageToDelete] = useState<Page | null>(null)
+
 
   const isAdmin = profile?.role === 'admin'
   const canCreatePage = isAdmin || pages.length === 0
@@ -99,7 +113,6 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
           user_id: currentUser.id,
           title: newPageTitle.trim(),
           slug,
-          content: { blocks: [] }
         })
         .select()
         .single()
@@ -134,24 +147,19 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
   }
 
   const handleDeletePage = async (pageId: string) => {
-    if (!confirm('Are you sure you want to delete this page?')) return
+  try {
+    const { error } = await supabase.from('pages').delete().eq('id', pageId)
+    if (error) throw error
 
-    try {
-      const { error } = await supabase
-        .from('pages')
-        .delete()
-        .eq('id', pageId)
-
-      if (error) throw error
-
-      toast.success('Page deleted')
-      setPages(pages.filter(p => p.id !== pageId))
-      router.refresh()
-    } catch (error) {
-      console.error('Error deleting page:', error)
-      toast.error('Failed to delete page')
-    }
+    toast.success('Page deleted')
+    setPages(pages.filter(p => p.id !== pageId))
+    router.refresh()
+  } catch (error) {
+    console.error('Error deleting page:', error)
+    toast.error('Failed to delete page')
   }
+}
+
 
   return (
     <div className="w-full flex flex-col items-center justify-center min-h-screen">
@@ -165,13 +173,13 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
 
       <div className="relative z-10 w-full max-w-6xl px-4 md:px-8 mt-[10vh] mb-[10vh]">
         {/* Header */}
-        <div className="mb-12">
+        <div className="mb-12 text-center justify-center">
           <h1 className={`text-6xl font-bold ${playfair.className} mb-4`}>
             Dashboard
           </h1>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-center">
             <div className="font-mono text-sm text-muted-foreground">
-              <p>Welcome back, {profile?.full_name || user.email}</p>
+              <p>Welcome back, <span className="text-primary font-semibold">{profile?.full_name || user.email}</span></p>
               <p className="mt-1">
                 Role: <span className="text-primary font-semibold">{profile?.role}</span>
                 {!isAdmin && (
@@ -181,24 +189,17 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
                 )}
               </p>
             </div>
-            <Link href="/account">
-              <InteractiveHoverButton className="h-10 text-sm font-mono rounded-full">
-                <SettingsIcon className="size-4 mr-2" />
-                Settings
-              </InteractiveHoverButton>
-            </Link>
           </div>
         </div>
 
         {/* Create Page Button */}
         {canCreatePage && (
-          <div className="mb-8">
+          <div className="mb-8 text-center">
             <InteractiveHoverButton
               onClick={() => setShowCreateModal(true)}
               className="h-12 text-sm font-mono rounded-full"
             >
-              <PlusIcon className="size-4 mr-2" />
-              Create New Page
+              Create New Page <span className='text-muted-foreground'>[+]</span> 
             </InteractiveHoverButton>
           </div>
         )}
@@ -207,12 +208,12 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
         {showCreateModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
             <div className="bg-background border rounded-2xl p-8 w-[90vw] max-w-md shadow-2xl">
-              <h2 className={`text-3xl font-bold ${playfair.className} mb-6`}>
+              <h2 className={`text-3xl font-bold ${playfair.className} mb-6 ml-6`}>
                 New Page
               </h2>
               <form onSubmit={handleCreatePage} className="space-y-6">
                 <div className="space-y-2">
-                  <label htmlFor="pageTitle" className="text-sm font-medium font-mono">
+                  <label htmlFor="pageTitle" className="text-sm font-medium font-mono ml-6">
                     Page Title
                   </label>
                   <Input
@@ -221,7 +222,7 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
                     value={newPageTitle}
                     onChange={(e) => setNewPageTitle(e.target.value)}
                     placeholder="Enter page title..."
-                    className="text-sm font-mono rounded-full p-6"
+                    className="text-sm font-mono rounded-full p-6 my-4"
                     autoFocus
                   />
                 </div>
@@ -231,18 +232,22 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
                     disabled={isCreating}
                     className="h-12 text-sm font-mono rounded-full flex-1"
                   >
-                    {isCreating ? 'Creating...' : 'Create'}
+                    {(isCreating) ? 
+                      ('Creating...')
+                    : 
+                      (<span>Create <span className='text-muted-foreground'>[+]</span></span>)
+                    }
                   </InteractiveHoverButton>
-                  <InteractiveHoverButton
-                    type="button"
+                  <Button
+                    variant="secondary"
                     onClick={() => {
                       setShowCreateModal(false)
                       setNewPageTitle('')
                     }}
-                    className="h-12 text-sm font-mono rounded-full bg-muted"
+                    className="h-12 text-sm font-mono rounded-full bg-muted cursor-pointer px-6"
                   >
-                    Cancel
-                  </InteractiveHoverButton>
+                    Cancel <span className='text-muted-foreground'>[x]</span>
+                  </Button>
                 </div>
               </form>
             </div>
@@ -251,9 +256,9 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
 
         {/* Pages List */}
         <div className="space-y-4">
-          <h2 className="text-2xl font-bold font-mono mb-6">
+          {/* <h2 className="text-2xl font-bold font-mono mb-6 text-center">
             {isAdmin ? 'All Pages' : 'Your Pages'}
-          </h2>
+          </h2> */}
 
           {pages.length === 0 ? (
             <div className="text-center py-16 border border-dashed rounded-2xl">
@@ -263,7 +268,7 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
               </p>
             </div>
           ) : (
-            <div className="grid gap-4">
+            <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               {pages.map((page) => (
                 <div
                   key={page.id}
@@ -275,7 +280,7 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
                         {page.title}
                       </h3>
                       <p className="text-xs font-mono text-muted-foreground">
-                        Slug: /{page.slug}
+                        ID: /{page.slug}
                       </p>
                       <p className="text-xs font-mono text-muted-foreground mt-1">
                         Updated: {new Date(page.updated_at).toLocaleDateString()}
@@ -284,16 +289,21 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
                     <div className="flex gap-2">
                       <InteractiveHoverButton
                         onClick={() => router.push(`/editor/${page.id}`)}
-                        className="h-10 text-sm font-mono rounded-full"
+                        className="h-12 text-sm font-mono rounded-full"
                       >
-                        Open
+                        Open <span className='text-muted-foreground'>[+]</span>
                       </InteractiveHoverButton>
-                      <button
-                        onClick={() => handleDeletePage(page.id)}
-                        className="h-10 w-10 rounded-full border border-destructive text-destructive hover:bg-destructive hover:text-white transition-colors flex items-center justify-center"
+                      <Button
+                        onClick={() => {
+                          setPageToDelete(page)
+                          setShowDeleteModal(true)
+                        }}
+                        className="h-12 w-12 text-sm font-mono rounded-full border border-destructive bg-transparent text-destructive hover:bg-destructive hover:text-white transition-colors flex items-center justify-center cursor-pointer"
                       >
-                        <TrashIcon className="size-4" />
-                      </button>
+  {/* <TrashIcon className="size-4" /> */}
+  [x]
+</Button>
+
                     </div>
                   </div>
                 </div>
@@ -311,6 +321,46 @@ export default function DashboardClient({ user, profile, initialPages }: Dashboa
           </div>
         )}
       </div>
+
+      <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
+  <DialogContent className='backdrop-blur-xl border rounded-2xl'>
+    <DialogHeader>
+      <DialogTitle>Delete Page</DialogTitle>
+      <DialogDescription>
+        Are you sure you want to delete{" "}
+        <span className="font-semibold">{pageToDelete?.title}</span>? <br />
+        This action cannot be undone.
+      </DialogDescription>
+    </DialogHeader>
+
+    <DialogFooter className="flex justify-end gap-2">
+      <Button
+        variant="secondary"
+        onClick={() => {
+          setShowDeleteModal(false)
+          setPageToDelete(null)
+        }}
+        className='h-12 text-sm font-mono rounded-full bg-muted cursor-pointer px-6'
+        autoFocus
+      >
+        Cancel
+      </Button>
+      <Button
+        variant="destructive"
+        onClick={async () => {
+          if (!pageToDelete) return
+          await handleDeletePage(pageToDelete.id)
+          setShowDeleteModal(false)
+          setPageToDelete(null)
+        }}
+        className='h-12 text-sm font-mono rounded-full bg-destructive text-white hover:bg-destructive/90 transition-colors'
+      >
+        Delete
+      </Button>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
+
     </div>
   )
 }
