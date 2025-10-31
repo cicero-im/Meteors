@@ -1,20 +1,18 @@
 'use client';
 
 import * as React from 'react';
-
 import type { Value } from 'platejs';
 import { Plate, usePlateEditor } from 'platejs/react';
 import { debounce } from 'lodash';
 
 import { EditorKit } from '@/components/editor/editor-kit';
-import { SettingsDialog } from '@/components/editor/settings-dialog';
 import { Editor, EditorContainer } from '@/components/ui/editor';
 import { getDefaultEditorValue } from '@/components/editor/default-value';
 
 type PlateEditorProps = {
   editorId?: string;
   initialValue?: Value;
-  onChange?: (value: Value) => void;
+  onChange?: (value: Value) => void; // this triggers DB update
 };
 
 export function PlateEditor({
@@ -25,46 +23,58 @@ export function PlateEditor({
   const fallbackValue = React.useMemo(() => getDefaultEditorValue(), []);
   const editorValue = initialValue ?? fallbackValue;
 
-  // Debounced localStorage save
+  // 3s debounce for local storage
   const debouncedLocalSave = React.useRef(
     debounce((value: Value, id: string) => {
       try {
         localStorage.setItem(`editor-${id}`, JSON.stringify(value));
+        console.log('💾 Saved locally');
       } catch (error) {
-        console.error('Failed to save to localStorage:', error);
+        console.error('Local save failed:', error);
       }
-    }, 500) // Save to localStorage faster (500ms)
+    }, 3000)
+  ).current;
+
+  // 10s debounce for DB update
+  const debouncedDbSave = React.useRef(
+    debounce((value: Value) => {
+      console.log('🌐 Triggering DB update...');
+      onChange?.(value); // call parent handler (DB save)
+    }, 10000)
   ).current;
 
   const editor = usePlateEditor(
     {
       id: editorId,
-      onChange: ({ value }) => {
-        // Save to localStorage immediately (debounced)
-        debouncedLocalSave(value, editorId);
-        // Call parent onChange (for Supabase save)
-        onChange?.(value);
-      },
-      plugins: EditorKit,
       value: editorValue,
+      plugins: EditorKit,
+      // handle all changes here
     },
     [editorId]
   );
 
-  // Cleanup debounce on unmount
   React.useEffect(() => {
     return () => {
       debouncedLocalSave.flush();
+      debouncedDbSave.flush();
     };
-  }, [debouncedLocalSave]);
+  }, [debouncedLocalSave, debouncedDbSave]);
 
   return (
-    <Plate editor={editor}>
+    <Plate editor={editor} onChange={(value) => {
+      // Ensure value is an array of elements
+  const jsonValue = Array.isArray(value)
+    ? value
+    : value?.editor?.children || [];
+
+  // Clean deep clone to avoid circular refs
+  const safeValue = JSON.parse(JSON.stringify(jsonValue));
+        debouncedLocalSave(safeValue, editorId);
+        debouncedDbSave(safeValue);
+      }}>
       <EditorContainer>
         <Editor variant="ai" />
       </EditorContainer>
-
-      {/* <SettingsDialog /> */}
     </Plate>
   );
 }
