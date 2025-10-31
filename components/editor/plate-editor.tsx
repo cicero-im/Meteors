@@ -73,7 +73,7 @@ export function PlateEditor({
         debouncedDbSave(safeValue);
       }}>
       <EditorContainer>
-        <Editor variant="ai" />
+        <Editor variant="default" />
       </EditorContainer>
     </Plate>
   );
