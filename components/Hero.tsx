@@ -31,10 +31,10 @@ export function Hero() {
             </p>
             </div>
             <InteractiveHoverButton className="border-2 border-secondary h-12 text-sm font-mono rounded-full" onClick={() => window.location.href = "/login"}>Get Started</InteractiveHoverButton>
-            <div className="py-8">
+            <div className="py-8 md:w-full w-[80%]">
             <TerminalHero />
-            <div className="relative left-1/2">
-            <SpinningText>write • code • ideate •</SpinningText>
+            <div className="relative left-1/2 hidden md:block font-mono">
+            <SpinningText>write • draw • ideate •</SpinningText>
             </div>
             </div>
         </div>

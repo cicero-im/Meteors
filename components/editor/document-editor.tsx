@@ -188,7 +188,7 @@ const handleChange = useCallback(
         </div> */}
       <div className="relative w-full h-full">
         <Meteors number={30} />
-        <div className="max-w-4xl mx-auto px-4 py-8 relative z-10">
+        <div className="max-w-full md:max-w-4xl mx-auto px-4 py-8 relative z-10">
           <div className="flex flex-col gap-2 border-b border-border pb-6 mb-10">
   {/* Breadcrumb Navigation */}
   <div className="flex items-center gap-2 text-sm text-muted-foreground font-mono">
