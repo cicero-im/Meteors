@@ -1,41 +1,27 @@
-"use client";
+import { useState, useEffect, Dispatch, SetStateAction } from "react";
 
-import { type Dispatch, type ReactNode, type SetStateAction, createContext } from "react";
-import { ThemeProvider, useTheme } from "next-themes";
-import { Toaster } from "sonner";
-import { Analytics } from "@vercel/analytics/react";
-import useLocalStorage from "@/hooks/use-local-storage";
+export default function useLocalStorage<T>(
+  key: string,
+  initialValue: T
+): [T, Dispatch<SetStateAction<T>>] {
+  const [value, setValue] = useState<T>(() => {
+    if (typeof window === "undefined") return initialValue;
+    try {
+      const stored = localStorage.getItem(key);
+      return stored ? (JSON.parse(stored) as T) : initialValue;
+    } catch {
+      return initialValue;
+    }
+  });
 
-export const AppContext = createContext<{
-  font: string;
-  setFont: Dispatch<SetStateAction<string>>;
-}>({
-  font: "Default",
-  setFont: () => {},
-});
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // ignore
+    }
+  }, [key, value]);
 
-const ToasterProvider = () => {
-  const { theme } = useTheme() as {
-    theme: "light" | "dark" | "system";
-  };
-  return <Toaster theme={theme} />;
-};
-
-export default function Providers({ children }: { children: ReactNode }) {
-  const [font, setFont] = useLocalStorage<string>("novel__font", "Default");
-
-  return (
-    <ThemeProvider attribute="class" enableSystem disableTransitionOnChange defaultTheme="system">
-      <AppContext.Provider
-        value={{
-          font,
-          setFont,
-        }}
-      >
-        <ToasterProvider />
-        {children}
-        <Analytics />
-      </AppContext.Provider>
-    </ThemeProvider>
-  );
+  return [value, setValue];
 }
