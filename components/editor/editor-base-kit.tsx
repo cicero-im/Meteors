@@ -21,7 +21,7 @@ import { BaseTocKit } from './plugins/toc-base-kit';
 import { BaseToggleKit } from './plugins/toggle-base-kit';
 
 export const BaseEditorKit = [
-  ...AutoformatKit,
+  ...(Array.isArray(AutoformatKit) ? AutoformatKit : Object.values(AutoformatKit ?? {})),
   ...BaseBasicBlocksKit,
   ...BaseCodeBlockKit,
   ...BaseTableKit,
