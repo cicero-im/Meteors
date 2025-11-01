@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useEffect, Dispatch, SetStateAction } from "react";
 
 export default function useLocalStorage<T>(
