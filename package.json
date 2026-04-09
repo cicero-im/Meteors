@@ -97,7 +97,7 @@
     "framer-motion": "^12.23.21",
     "html2canvas-pro": "^1.5.12",
     "katex": "^0.16.25",
-    "lodash": "^4.17.21",
+    "lodash": "^4.18.1",
     "lowlight": "^3.3.0",
     "lucide-react": "^0.544.0",
     "motion": "^12.23.22",
