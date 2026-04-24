@@ -14,7 +14,7 @@
     "@ai-sdk/react": "^2.0.28",
     "@ariakit/react": "^0.4.19",
     "@emoji-mart/data": "1.2.1",
-    "@excalidraw/excalidraw": "^0.18.0",
+    "@excalidraw/excalidraw": "^0.18.1",
     "@faker-js/faker": "^10.1.0",
     "@platejs/ai": "^51.0.1",
     "@platejs/autoformat": "^51.0.0",
